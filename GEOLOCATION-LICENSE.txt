@@ -1,0 +1,6 @@
+IP geolocation data by ipapi.is: https://ipapi.is/
+
+The region-ranges.json file is a derived AP/Telangana subset of the free ipapi.is geolocation database. It is licensed under the Creative Commons Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0):
+https://creativecommons.org/licenses/by-sa/4.0/
+
+The upstream dataset's license requires attribution to ipapi.is and requires modified or derived databases to be shared under CC BY-SA 4.0.

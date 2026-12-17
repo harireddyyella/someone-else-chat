@@ -2,12 +2,11 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { WebSocketServer, WebSocket } = require('ws');
-const maxmind = require('maxmind');
 
 const PORT = Number(process.env.PORT || 3000);
 const ROOT = __dirname;
-const GEO_DB = process.env.GEOIP_DB || path.join(ROOT, 'GeoLite2-City.mmdb');
-let geoReader = null;
+const GEO_DB = path.join(ROOT, 'region-ranges.json');
+let geoTries = null;
 const stateNames = { AP: 'Andhra Pradesh', TG: 'Telangana' };
 function clientIp(req, ws) {
   if (process.env.TRUST_PROXY === '1') {
@@ -18,10 +17,40 @@ function clientIp(req, ws) {
 }
 function stateFromIp(ip) {
   if (process.env.NODE_ENV !== 'production' && stateNames[process.env.DEV_GEO_REGION]) return stateNames[process.env.DEV_GEO_REGION];
-  if (!geoReader || !ip || ip === '::1' || ip.startsWith('127.')) return null;
-  const record = geoReader.get(ip);
-  const code = record?.subdivisions?.[0]?.iso_code;
-  return stateNames[code] || null;
+  if (!geoTries || !ip) return null;
+  const clean = ip.split('%')[0].toLowerCase();
+  let version = 0;
+  let value;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(clean)) {
+    version = 4;
+    const octets = clean.split('.').map(Number);
+    if (octets.some(n => n > 255)) return null;
+    value = octets.reduce((n, octet) => (n << 8n) | BigInt(octet), 0n);
+  } else {
+    let ipv6 = clean;
+    const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(ipv6);
+    if (mapped) return stateFromIp(mapped[1]);
+    if (!ipv6.includes(':')) return null;
+    const halves = ipv6.split('::');
+    if (halves.length > 2) return null;
+    const left = halves[0] ? halves[0].split(':') : [];
+    const right = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+    const missing = 8 - left.length - right.length;
+    if (missing < 0 || (halves.length === 1 && missing !== 0)) return null;
+    const parts = [...left, ...Array(missing).fill('0'), ...right];
+    if (parts.some(part => !/^[0-9a-f]{1,4}$/.test(part))) return null;
+    version = 6;
+    value = parts.reduce((n, part) => (n << 16n) | BigInt(`0x${part}`), 0n);
+  }
+  let node = geoTries[version];
+  let found = node.value;
+  const bits = version === 4 ? 32 : 128;
+  for (let depth = 0; node && depth < bits; depth++) {
+    const bit = Number((value >> BigInt(bits - depth - 1)) & 1n);
+    node = node.children[bit];
+    if (node?.value) found = node.value;
+  }
+  return stateNames[found] || null;
 }
 const mime = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.svg':'image/svg+xml'};
 const server = http.createServer((req,res) => {
@@ -85,7 +114,21 @@ wss.on('connection', (ws, req) => {
   ws.on('close', () => { waiting.delete(ws); unlink(ws); });
 });
 server.listen(PORT, '0.0.0.0', async () => {
-  try { geoReader = await maxmind.open(GEO_DB); console.log(`Loaded local GeoIP database: ${GEO_DB}`); }
-  catch { console.warn('GeoIP database unavailable; visitors cannot be region-matched until GEOIP_DB points to GeoLite2-City.mmdb.'); }
+  try {
+    const data = JSON.parse(await fs.promises.readFile(GEO_DB, 'utf8'));
+    geoTries = {4: {value: null, children: {}}, 6: {value: null, children: {}}};
+    for (const [version, startText, prefix, state] of data.records) {
+      let node = geoTries[version];
+      const bits = version === 4 ? 32 : 128;
+      const address = BigInt(startText);
+      for (let depth = 0; depth < prefix; depth++) {
+        const bit = Number((address >> BigInt(bits - depth - 1)) & 1n);
+        node.children[bit] ||= {value: null, children: {}};
+        node = node.children[bit];
+      }
+      node.value = state;
+    }
+    console.log(`Loaded ${data.records.length} local AP/Telangana IP prefixes from ${GEO_DB}`);
+  } catch { console.warn('Regional IP data unavailable; visitors cannot be matched until the app is built with its geolocation data.'); }
   console.log(`Someone Else listening on port ${PORT}`);
 });

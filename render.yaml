@@ -1,13 +1,13 @@
 services:
   - type: web
-    name: elsewhere-ap-telangana-chat
+    name: someone-else-chat
     runtime: node
     plan: free
-    buildCommand: npm install
+    buildCommand: npm install && npm run build
     startCommand: npm start
     healthCheckPath: /
     envVars:
       - key: NODE_ENV
         value: production
-      - key: GEOIP_DB
-        value: /opt/render/project/src/GeoLite2-City.mmdb
+      - key: TRUST_PROXY
+        value: "1"

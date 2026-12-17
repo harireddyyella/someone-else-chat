@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: elsewhere-ap-telangana-chat
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: GEOIP_DB
+        value: /opt/render/project/src/GeoLite2-City.mmdb

@@ -1,0 +1,16 @@
+{
+  "name": "someone-else-chat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Anonymous location-aware text chat for Andhra Pradesh and Telangana",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.3",
+    "maxmind": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

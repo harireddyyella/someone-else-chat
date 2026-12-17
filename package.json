@@ -2,15 +2,13 @@
   "name": "someone-else-chat",
   "version": "1.0.0",
   "private": true,
-  "description": "Anonymous location-aware text chat for Andhra Pradesh and Telangana",
+  "description": "Random anonymous text chat with opposite-gender matching",
   "scripts": {
-    "build": "node build-geo.js",
+    "build": "node -e \"console.log('No build step required')\"",
     "start": "node server.js"
   },
   "dependencies": {
-    "csv-parse": "^7.0.3",
-    "ws": "^8.18.3",
-    "yauzl": "^3.2.0"
+    "ws": "^8.18.3"
   },
   "engines": {
     "node": ">=20"

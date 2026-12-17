@@ -4,7 +4,7 @@ A small real-time anonymous text chat for adults in Andhra Pradesh and Telangana
 
 ## Run locally
 
-Requires Node.js 20 or later and an internet connection during the first build so the free ipapi.is geolocation datasets can be downloaded and reduced to AP/Telangana prefixes.
+Requires Node.js 20 or later. The checked-in AP/Telangana prefix file is used by default. To refresh it from ipapi.is's downloadable IPv4 and IPv6 datasets, run `REFRESH_GEO_DATA=1 npm run build`, then commit the updated `region-ranges.json`.
 
 ```sh
 npm install

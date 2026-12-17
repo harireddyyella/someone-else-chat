@@ -97,6 +97,10 @@ function readArchive(archive, version, records) {
 }
 
 async function main() {
+  if (fs.existsSync(OUTPUT) && process.env.REFRESH_GEO_DATA !== '1') {
+    console.log('Using the checked-in AP/Telangana geolocation dataset. Set REFRESH_GEO_DATA=1 to update it.');
+    return;
+  }
   await fs.promises.mkdir(tempDir, { recursive: true });
   const records = [];
   try {
